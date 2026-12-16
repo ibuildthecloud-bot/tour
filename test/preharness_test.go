@@ -81,8 +81,9 @@ func TestWithoutATerminalTheTourRefusesAndRecordsNothing(t *testing.T) {
 			t.Errorf("stderr %q does not mention %q", stderr, want)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(home, marker)); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("completion marker exists after a refusal (stat: %v)", err)
+	// Nothing at all: no marker and no chapter progress.
+	if _, err := os.Stat(filepath.Join(home, filepath.Dir(marker))); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("tour state exists after a refusal (stat: %v)", err)
 	}
 }
 
@@ -94,5 +95,25 @@ func TestReplayShowsTheTourEvenWhenCompleted(t *testing.T) {
 	code, stderr := runTour(t, home, true)
 	if code != 1 || !strings.Contains(stderr, "needs a terminal") {
 		t.Fatalf("got exit %d, stderr %q; want exit 1 from the terminal check", code, stderr)
+	}
+}
+
+// TestShellScripts runs each test/*_test.sh: each loads part of the tour with
+// the outside world stubbed, and exits non-zero on a failure.
+func TestShellScripts(t *testing.T) {
+	scripts, err := filepath.Glob("*_test.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scripts) == 0 {
+		t.Fatal("no *_test.sh scripts found")
+	}
+	for _, s := range scripts {
+		t.Run(strings.TrimSuffix(s, "_test.sh"), func(t *testing.T) {
+			out, err := exec.CommandContext(t.Context(), "bash", s).CombinedOutput()
+			if err != nil {
+				t.Fatalf("%s: %v\n%s", s, err, out)
+			}
+		})
 	}
 }

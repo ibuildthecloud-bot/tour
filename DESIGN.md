@@ -19,6 +19,16 @@ flowchart LR
   anything else leaves a shell. The script's header lists the codes.
 - **The marker** is `~/.local/state/discobox-tour/completed`, written only by
   Continue. `--replay` ignores it.
+- **Chapters.** The first `QUICK` chapters are the quick start, a first
+  sitting of 10–15 minutes that ends with Continue as its first button; the
+  rest are optional. The README states both lengths, so it changes with them.
+- **Progress** is `~/.local/state/discobox-tour/visited`: one chapter slug a
+  line, appended the first time a chapter is shown. Slugs, not numbers, so
+  reordering chapters keeps a user's progress; a slug the tour no longer has
+  is ignored. Begin opens the first chapter not yet visited (Resume, once some
+  are). A failed write is ignored: progress is a convenience, never a reason
+  to stop the tour. Continue does not touch it: after Continue the tour
+  resumes only through `--replay` (owner's decision on #3).
 - **Bash draws it; the box's tools do the rest.** No TUI library: the script
   draws with ANSI escapes and reads raw keys and SGR mouse events itself
   (`stty` sets the terminal up), in the discobox design language
@@ -45,6 +55,8 @@ flowchart LR
 - `go tool task check:shell` runs ShellCheck over the script.
 - `go tool task test` runs `test/`: the script parses, a completed tour is
   skipped, and without a terminal it refuses and records nothing, `--replay`
-  included.
+  included. It also runs each `test/*_test.sh`, which loads part of the
+  script with `sed` and `eval` and stubs the rest: the audit chapter, and
+  progress and resume. Renaming a function they load breaks them.
 - The full-screen tour needs a TTY; nothing automated drives it. Run it with
   `--replay` after changing it.

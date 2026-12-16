@@ -15,14 +15,18 @@ V=<scratch dir>; mkdir -p "$V/home"
 tmux -L tourv new-session -d -x 110 -y 34 \
   "env HOME=$V/home TERM=xterm-256color COLORTERM=truecolor \
    $PWD/.discobox/scripts/pre-harness --replay; sleep 600"
-tmux -L tourv send-keys Enter          # Begin the tour
-tmux -L tourv send-keys Down           # move in the chapter list (9 × Down: Audit)
+tmux -L tourv send-keys Enter          # Begin (or Resume) the tour
+tmux -L tourv send-keys Down           # move in the chapter list (10 × Down from 1: Audit)
 tmux -L tourv send-keys Enter          # open the chapter; Enter again presses its focused button
 tmux -L tourv capture-pane -p          # text; -e keeps the colours
 tmux -L tourv kill-server
 ```
 
 - `--replay` shows the tour even after a completion marker exists.
+- Chapters you open are saved in `$HOME/.local/state/discobox-tour/visited`,
+  and Begin opens the first one not in it: a reused scratch `HOME` resumes
+  where the last run left off. Start from an empty `HOME` to see chapter 1
+  and the first-launch welcome text, or delete `visited`.
 - The audit chapter makes real requests through the box's egress and reads
   them back with `discobox-access audit`. It sends four in turn, each up to
   8 s, then waits 1 s: up to ~33 s, plus any delay a shim adds. Capture only
@@ -54,8 +58,9 @@ tmux -L tourv kill-server
   these. In those chapters, once the first button is focused, press `Tab`
   once more to reach "Next" before `Enter`, unless you mean to drive that
   action. "Next" lands with the next chapter's first button focused, so a run
-  of `Enter`s from chapter 6 presses "Start a website". Deny a stray demo
-  request in the host's inbox.
+  of `Enter`s from chapter 2 presses "Start a website". Chapter 4, the end of
+  the quick start, has "Ready? Continue" first and "Next" second. Deny a
+  stray demo request in the host's inbox.
 - `q` exits with status 1; `c` with 0. Add `; echo EXIT=\$?` after the
   script in the tmux command to see it.
 - `tmux -L tourv resize-window -x 60 -y 34` checks the narrow layout. Below
