@@ -45,8 +45,10 @@ tmux -L tourv kill-server
 - `c` (Continue) writes `$HOME/.local/state/discobox-tour/completed` even on
   a replay, which is why `HOME` must be a scratch directory: in the box's own
   `HOME` it would make the box's launch skip the tour.
-- `1`–`9` open that chapter (10–12 have no number key) and leave the focus
-  on the chapter list. `Down`/`Up` move in the list.
+- `1`–`9` open that chapter (10–12 have no number key). In the wide layout
+  the focus stays on the chapter list, and in the narrow one the chapter's
+  text shows. `Down`/`Up` move in the list. In the wide layout, moving shows
+  each chapter but does not mark it visited: only opening one does.
 - From the chapter list, `Enter` or `Tab` focuses the chapter's first
   button. In the chapter, `Tab` moves to the next button (in the wide layout,
   past the last one back to the list), and `Enter` presses the focused button,

@@ -11,9 +11,17 @@
   nothing in `.discobox/` may run on its own (no hooks or services). Why:
   bringing the repository to the standard (#8) generated a dev service and
   hooks that would have run Go tooling in every user's box.
-- Check a change to the chapter list against the minimum window size: the
-  list must fit its frame at the size `draw_small` names (40×21), in both
-  layouts. Why: the list has no scrolling, and its section bands take rows.
+- Check a change to the chapter list or the welcome screen against the
+  minimum window size `draw_small` names (40×19), in both layouts. The list
+  must fit its frame: below 21 rows it drops the gap and band before
+  Continue. The welcome button must sit on a row inside the window, or its
+  click target is off screen while the terminal still draws it on the last
+  row: in a short window the welcome drops paragraphs first. Why: nothing
+  scrolls, and the quick start's text once pushed the button off a 19-row
+  window.
+- Record a chapter as visited only where the user opens it (`visit`), never
+  in `show_item`. Why: the wide layout's cursor shows every chapter it
+  crosses, and recording those made Resume skip chapters nobody read.
 - Keep chapter slugs stable, and rename one only with a mapping from the old
   slug. Why: `~/.local/state/discobox-tour/visited` names chapters by slug,
   and it outlives the script version that wrote it.

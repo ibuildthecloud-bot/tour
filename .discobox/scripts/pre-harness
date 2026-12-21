@@ -614,14 +614,17 @@ draw_buttons() { # y x indices...
 }
 
 draw_list() { # x y w h focused
-  local x=$1 y=$2 w=$3 h=$4 f=$5 i r=$(( $2 + 1 )) id glyph key label lc row mark
+  local x=$1 y=$2 w=$3 h=$4 f=$5 i r=$(( $2 + 1 )) id glyph key label lc row mark roomy
+  # The items and the two section bands take NCH + 4 rows. The gap and band
+  # before Continue take 2 more, which a window of 19 or 20 rows lacks.
+  roomy=$(( h - 2 >= NCH + 6 ))
   frame "$x" "$y" "$w" "$h" chapters "$f"
   for i in "${!items[@]}"; do
     id=${items[i]}
     case $id in
       1) section "$r" "$x" "$w" 'quick start · 10–15 min'; r=$(( r + 1 )) ;;
       $(( QUICK + 1 ))) section "$r" "$x" "$w" optional; r=$(( r + 1 )) ;;
-      c) r=$(( r + 1 )); section "$r" "$x" "$w" 'ready when you are'; r=$(( r + 1 )) ;;
+      c) if (( roomy )); then r=$(( r + 1 )); section "$r" "$x" "$w" 'ready when you are'; r=$(( r + 1 )); fi ;;
     esac
     case $id in
       c) glyph="$ACC▶$R" key=' c' label='Continue' lc=$ACC
@@ -679,16 +682,15 @@ draw_content() { # x y w h focused
 }
 
 draw_welcome() {
-  local bw=$(( cols - 4 )) top lines=() l y x n on=0 label='  Begin the tour  '
+  local bw=$(( cols - 4 )) top lines=() l y x n on=0 label='  Begin the tour  ' box=() harness=() path=()
   if (( bw > 64 )); then bw=64; fi
   band 'discobox tour' ''
-  lines+=("e A TOUR OF YOUR BOX" '-' "s ${BOLD}Hi! Welcome to Discobox.$R" '-')
   wrap 'You are inside a box: your own workspace for an agent and its tools. Commands here run in the box, not on your machine.' "$bw"
-  for l in "${WR[@]}"; do lines+=("p $l"); done
-  lines+=('-')
+  for l in "${WR[@]}"; do box+=("p $l"); done
+  box+=('-')
   wrap 'This tour runs before your selected harness. It needs no agent account; signing in comes when you continue.' "$bw"
-  for l in "${WR[@]}"; do lines+=("p $l"); done
-  lines+=('-')
+  for l in "${WR[@]}"; do harness+=("p $l"); done
+  harness+=('-')
   visited_count; n=$REPLY
   if (( n && n < NCH )); then
     first_unvisited
@@ -697,7 +699,13 @@ draw_welcome() {
   else
     wrap "Start with the quick start: $QUICK chapters, about 10–15 minutes. The other $(( NCH - QUICK )) are optional; come back for them any time." "$bw"
   fi
-  for l in "${WR[@]}"; do lines+=("p $l"); done
+  for l in "${WR[@]}"; do path+=("p $l"); done
+  # The button goes on the screen's last row at the lowest: in a short window
+  # the harness paragraph goes first, then the box one, so the button and the
+  # quick start or Resume text always show.
+  if (( 4 + ${#box[@]} + ${#harness[@]} + ${#path[@]} > rows - 3 )); then harness=(); fi
+  if (( 4 + ${#box[@]} + ${#path[@]} > rows - 3 )); then box=(); fi
+  lines=("e A TOUR OF YOUR BOX" '-' "s ${BOLD}Hi! Welcome to Discobox.$R" '-' "${box[@]}" "${harness[@]}" "${path[@]}")
   local h=$(( ${#lines[@]} + 2 )) logo=0
   if (( rows >= h + ${#LOGO[@]} + 5 )); then logo=1 h=$(( h + ${#LOGO[@]} + 1 )); fi
   top=$(( (rows - h) / 2 )); if (( top < 2 )); then top=2; fi
@@ -725,7 +733,7 @@ draw_welcome() {
 }
 
 draw_small() {
-  local msg='Make this window larger' sub='40×21 or more · q exits' y=$(( rows / 2 ))
+  local msg='Make this window larger' sub='40×19 or more · q exits' y=$(( rows / 2 ))
   at "$y" $(( (cols - ${#msg}) / 2 + 1 )); out+="$GOLD$msg$R"
   at $(( y + 1 )) $(( (cols - ${#sub}) / 2 + 1 )); out+="$FAINT$sub$R"
 }
@@ -733,7 +741,7 @@ draw_small() {
 render() {
   out="${E}[?2026h${E}[H${E}[2J"
   HY=() HX1=() HX2=() HA=() LP=() CP=()
-  if (( cols < 40 || rows < 21 )); then
+  if (( cols < 40 || rows < 19 )); then
     draw_small
   elif [[ $screen == welcome ]]; then
     draw_welcome
@@ -759,19 +767,31 @@ render() {
 }
 
 # ── Actions ──────────────────────────────────────────────────────────────────
+# Show an item. Moving the cursor in the wide layout shows each chapter it
+# crosses, so showing one records nothing: visit does, once the user opens it.
 show_item() { # index into items
   cursor=$1 sel=${items[$1]} cscroll=0 bfocus=-1
+}
+# Record the shown chapter as visited, the first time it is opened.
+visit() {
   if [[ $sel =~ ^[0-9]+$ ]] && (( ! visited[sel] )); then
     visited[sel]=1
     # Progress is a convenience: a failed write must not stop the tour.
     { mkdir -p -- "$state_dir" && printf '%s\n' "${slugs[sel]}" >> "$progress"; } 2>/dev/null
   fi
 }
+# Open an item by Begin or Resume, a click or its number key: record it, and
+# show its text, which a narrow screen shows in place of the list.
+open_item() { # index into items
+  show_item "$1"; visit
+  if (( narrow )); then focus=content view=content; else focus=list; fi
+}
 # Begin, or resume, on the welcome screen: the first chapter not yet visited.
-begin() { screen=main; first_unvisited; show_item $(( REPLY - 1 )); }
+begin() { screen=main; first_unvisited; open_item $(( REPLY - 1 )); }
 item_index() { local i; for i in "${!items[@]}"; do [[ ${items[i]} == "$1" ]] && REPLY=$i; done; }
 focus_content() {
   build_content
+  visit
   focus=content bfocus=0
   if (( narrow )); then view=content; fi
 }
@@ -1016,9 +1036,9 @@ on_mouse() {
   [[ $MT == M && $(( MB & 3 )) == 0 ]] || return 0
   case $HIT in
     begin) begin ;;
-    item:*) show_item "${HIT#item:}"; focus=list
-            if (( narrow )); then focus=content view=content; fi ;;
-    btn:*) build_content; press "${HIT#btn:}" ;;
+    item:*) open_item "${HIT#item:}" ;;
+    # A button click opens its chapter, as Enter or Tab into it does.
+    btn:*) build_content; visit; press "${HIT#btn:}" ;;
   esac
 }
 
@@ -1027,7 +1047,7 @@ on_key_main() {
   case $K in
     c | C) do_continue ;;
     q | Q) do_quit ;;
-    [1-9]) item_index "$K"; show_item "$REPLY"; focus_list ;;
+    [1-9]) item_index "$K"; open_item "$REPLY" ;;
     redraw) ;;
     pgup) scroll -10 ;; pgdn) scroll 10 ;;
   esac
@@ -1040,7 +1060,9 @@ on_key_main() {
       enter | space | right | l | tab)
         if (( narrow )); then show_item "$cursor"; fi
         focus_content ;;
-      btab) focus_content; bfocus=$(( nb - 1 )) ;;
+      btab)
+        if (( narrow )); then show_item "$cursor"; fi
+        focus_content; bfocus=$(( ${#BL[@]} - 1 )) ;;
     esac
   else
     case $K in
@@ -1085,7 +1107,7 @@ while :; do
         on_mouse
       fi ;;
     *)
-      if (( cols < 40 || rows < 21 )); then
+      if (( cols < 40 || rows < 19 )); then
         [[ $K == q || $K == Q ]] && do_quit
       elif [[ $screen == welcome ]]; then
         case $K in

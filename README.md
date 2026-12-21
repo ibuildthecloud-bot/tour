@@ -26,7 +26,7 @@ It has 12 chapters:
   console, tools, SSH and Git, the desktop, secrets and requests, the audit,
   and harnesses. All 12 take about 45 minutes.
 
-The window needs to be at least 40 columns by 21 rows.
+The window needs to be at least 40 columns by 19 rows.
 
 ## Leave it
 

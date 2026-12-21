@@ -23,7 +23,10 @@ flowchart LR
   sitting of 10–15 minutes that ends with Continue as its first button; the
   rest are optional. The README states both lengths, so it changes with them.
 - **Progress** is `~/.local/state/discobox-tour/visited`: one chapter slug a
-  line, appended the first time a chapter is shown. Slugs, not numbers, so
+  line, appended the first time a chapter is opened: by Begin or Resume, a
+  click, its number key, Next, or Enter or Tab into it from the list. Moving
+  the cursor over a chapter in the wide layout shows it but records nothing,
+  or moving down to Continue would mark every chapter. Slugs, not numbers, so
   reordering chapters keeps a user's progress; a slug the tour no longer has
   is ignored. Begin opens the first chapter not yet visited (Resume, once some
   are). A failed write is ignored: progress is a convenience, never a reason
